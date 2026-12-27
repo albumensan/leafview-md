@@ -7,33 +7,39 @@ final class FolderAccess {
     /// 許可が増えるたびに変わる。描画し直すきっかけに使う。
     private(set) var revision = 0
 
-    private static let storageKey = "folderBookmarks"
+    /// フォルダのパスをキーにしたブックマーク。同じフォルダを許可し直すと置き換わる。
+    @ObservationIgnored private var bookmarks: [String: Data] {
+        get { UserDefaults.standard.dictionary(forKey: "folderAccess") as? [String: Data] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "folderAccess") }
+    }
 
     init() {
-        let saved = UserDefaults.standard.array(forKey: Self.storageKey) as? [Data] ?? []
-        for bookmark in saved {
+        for (path, bookmark) in bookmarks {
             var isStale = false
-            let folder = try? URL(
+            // 外付けディスクが未接続のときなどは復元できない。次回に備えて残しておく。
+            guard let folder = try? URL(
                 resolvingBookmarkData: bookmark, options: .withSecurityScope, bookmarkDataIsStale: &isStale
-            )
+            ) else { continue }
             // 許可はアプリの起動中ずっと使うので、stop は呼ばない。
-            _ = folder?.startAccessingSecurityScopedResource()
+            guard folder.startAccessingSecurityScopedResource(), isStale else { continue }
+            if let renewed = try? Self.makeBookmark(for: folder) {
+                bookmarks[path] = nil
+                bookmarks[folder.path] = renewed
+            }
         }
     }
 
-    /// 文書のフォルダと画像の両方を含むフォルダを示して、読み取りの許可を求める。許可されたら true を返す。
+    /// 必要なフォルダを示して、読み取りの許可を求める。許可されたら true を返す。
     func request(document: URL, image: URL) -> Bool {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
-        panel.directoryURL = Self.commonFolder(document: document, image: image)
+        panel.directoryURL = Self.suggestedFolder(document: document, image: image)
         panel.message = "画像を表示するために、読み取りを許可するフォルダを選んでください。"
         panel.prompt = "許可"
         guard panel.runModal() == .OK, let folder = panel.url else { return false }
         do {
-            let bookmark = try folder.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
-            let saved = UserDefaults.standard.array(forKey: Self.storageKey) as? [Data] ?? []
-            UserDefaults.standard.set(saved + [bookmark], forKey: Self.storageKey)
+            bookmarks[folder.path] = try Self.makeBookmark(for: folder)
         } catch {
             // 今回の起動中は読めるので、保存できなかったことだけを伝える。
             NSAlert(error: error).runModal()
@@ -42,11 +48,16 @@ final class FolderAccess {
         return true
     }
 
-    private static func commonFolder(document: URL, image: URL) -> URL {
+    private static func makeBookmark(for folder: URL) throws -> Data {
+        try folder.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
+    }
+
+    private static func suggestedFolder(document: URL, image: URL) -> URL {
         var folder = document.deletingLastPathComponent().standardizedFileURL
         while folder.path != "/", !image.path.hasPrefix(folder.path + "/") {
             folder.deleteLastPathComponent()
         }
-        return folder
+        // ホームフォルダ（/Users/名前）より上は広すぎるので、画像のフォルダだけを示す。
+        return folder.pathComponents.count > 3 ? folder : image.deletingLastPathComponent()
     }
 }

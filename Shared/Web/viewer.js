@@ -70,7 +70,8 @@ async function highlightCodeBlocks(content) {
   if (blocks.length === 0) return;
 
   // 色付けの部品は大きいので、必要になったときに一度だけ読み込む。
-  if (!window.highlightCode) await loadHighlighter();
+  // 文書内の id="highlightCode" も window から見えるので、関数かどうかで判定する。
+  if (typeof window.highlightCode !== "function") await loadHighlighter();
 
   for (const code of blocks) {
     // 言語によっては初回に時間がかかるので、1 つごとに画面の更新を挟む。
