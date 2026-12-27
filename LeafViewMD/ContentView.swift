@@ -1,23 +1,14 @@
-//
-//  ContentView.swift
-//  LeafViewMD
-//
-//
-
 import SwiftUI
 
 struct ContentView: View {
+    let markdown: String
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        MarkdownWebView(markdown: markdown)
+            .frame(minWidth: 480, minHeight: 360)
     }
 }
 
 #Preview {
-    ContentView()
+    ContentView(markdown: "# LeafViewMD\n\n**Markdown** のプレビューです。")
 }
