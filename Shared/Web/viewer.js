@@ -197,7 +197,7 @@ async function highlightCodeBlocks(content) {
 // コードブロックの言語名と、図を描く関数。
 const diagramRenderers = new Map([["mermaid", drawMermaid], ["plantuml", drawPlantUML], ["puml", drawPlantUML]]);
 
-// 図ごとの、元の文字列（source）、描く関数（draw）、描画済みの外観（rendered）。
+// 図ごとの、元の文字列（source）、描く関数（draw）、描画済みの外観とテーマ（rendered）。
 const diagrams = new WeakMap();
 
 // 図のコードブロックを、あとで図に置き換わる要素で包む。
@@ -226,16 +226,17 @@ function keepOldDiagrams(removed, added) {
 let diagramQueue = Promise.resolve();
 let diagramCount = 0;
 
-// まだ描いていない図と、外観が変わった図を、順番に描く。
+// まだ描いていない図と、外観やテーマが変わった図を、順番に描く。
 function renderDiagrams() {
   diagramQueue = diagramQueue.then(renderPendingDiagrams).catch(console.error);
 }
 
 async function renderPendingDiagrams() {
   const dark = darkAppearance.matches;
+  const look = `${dark} ${plantUMLTheme}`;
   for (const diagram of document.querySelectorAll(".leaf-diagram")) {
     const state = diagrams.get(diagram);
-    if (!state || !diagram.isConnected || state.rendered === dark) continue;
+    if (!state || !diagram.isConnected || state.rendered === look) continue;
     let nodes;
     try {
       nodes = await state.draw(state.source, dark);
@@ -243,7 +244,7 @@ async function renderPendingDiagrams() {
       nodes = diagramError(error, state.source);
     }
     diagram.replaceChildren(...nodes);
-    state.rendered = dark;
+    state.rendered = look;
   }
 }
 
@@ -269,10 +270,31 @@ async function drawMermaid(source, dark) {
   }
 }
 
+let plantUMLTheme = "";
+
+// Swift 側から呼ばれる。テーマを使わないときは空文字を渡す。
+function setPlantUMLTheme(name) {
+  plantUMLTheme = name;
+  renderDiagrams();
+}
+
 async function drawPlantUML(source, dark) {
   await loadScript("plantuml.min.js");
-  const isComplete = /^\s*@start/m.test(source);
-  const svg = await window.renderPlantUML(isComplete ? source : `@startuml\n${source}\n@enduml`, dark);
+  let text = source;
+  let addedLines = 0;
+  if (!/^\s*@start/m.test(text)) {
+    text = `@startuml\n${text}\n@enduml`;
+    addedLines++;
+  }
+  // 図の中でテーマを指定しているときは、そちらを使う。
+  const hasOwnTheme = /^\s*!theme\s/m.test(text);
+  if (plantUMLTheme && !hasOwnTheme) {
+    text = text.replace(/^\s*@start.*$/m, (start) => `${start}\n!theme ${plantUMLTheme}`);
+    addedLines++;
+  }
+  // テーマの色は明るい背景が前提なので、ダークでも明るい配色で描く。
+  const themed = hasOwnTheme || plantUMLTheme !== "";
+  const svg = await window.renderPlantUML(text, dark && !themed);
   const fragment = DOMPurify.sanitize(svg, {
     USE_PROFILES: { svg: true, svgFilters: true },
     RETURN_DOM_FRAGMENT: true,
@@ -280,12 +302,15 @@ async function drawPlantUML(source, dark) {
   // 誤りがあると、理由を書いた画像が返る。ほかの図と同じ形で表示するため、行番号と理由を取り出す。
   const texts = [...fragment.querySelectorAll("text")].map((text) => text.textContent.trim());
   const line = texts[1]?.match(/^\[From textarea \(line (\d+)\)/)?.[1];
-  if (line) throw new Error(`${line - (isComplete ? 0 : 1)} 行目: ${texts.at(-1)}`);
+  if (line) throw new Error(`${line - addedLines} 行目: ${texts.at(-1)}`);
   // ダークのとき、図によって付く背景色を消し、本文の背景になじませる。
   const background = fragment.querySelector('svg > rect[fill="#1B1B1B"]');
   if (background) {
     background.parentElement.style.removeProperty("background-color");
     background.remove();
+  }
+  if (dark && themed && !fragment.querySelector("svg > rect")) {
+    fragment.firstElementChild.style.backgroundColor = "white";
   }
   return fragment.childNodes;
 }

@@ -18,6 +18,7 @@ struct LeafViewMDApp: App {
             CommandGroup(before: .toolbar) {
                 AppearancePicker()
                 ThemeMenu(themes: themes)
+                PlantUMLThemeMenu()
                 Divider()
                 ZoomButtons()
                 Divider()

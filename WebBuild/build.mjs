@@ -43,3 +43,8 @@ for (const [from, to] of [
 ]) {
   await copyFile(new URL(from, modules), new URL(to, out));
 }
+
+// アプリのメニューに並べる、PlantUML のテーマの名前。themes.js は PLANTUML_THEMES に登録するだけのもの。
+await import(new URL("@plantuml/core/themes.js", modules));
+const themes = Object.keys(globalThis.PLANTUML_THEMES).filter((name) => name !== "_none_");
+await writeFile(new URL("plantuml-themes.json", out), `${JSON.stringify(themes, null, 2)}\n`);

@@ -6,6 +6,8 @@ struct MarkdownWebView: NSViewRepresentable {
     let markdown: String
     /// GitHub 風テーマに重ねる自作 CSS。
     var css = ""
+    /// PlantUML の図に使う、同梱のテーマの名前。空なら外観に合わせた配色で描く。
+    var plantUMLTheme = ""
     /// 相対パスの画像を探すフォルダ。
     var folder: URL?
     /// 値が変わると描画し直す。フォルダの読み取りが許可されたときに使う。
@@ -42,27 +44,35 @@ struct MarkdownWebView: NSViewRepresentable {
         let imageLoader = context.coordinator.imageLoader
         imageLoader.folder = folder
         imageLoader.onDenied = onImageDenied
-        context.coordinator.show(markdown, css: css, revision: revision, in: webView)
+        context.coordinator.show(markdown, css: css, plantUMLTheme: plantUMLTheme, revision: revision, in: webView)
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         let imageLoader = LocalImageLoader()
         private var markdown = ""
         private var css = ""
+        private var plantUMLTheme = ""
         private var revision = 0
         private var isPageReady = false
 
-        func show(_ markdown: String, css: String, revision: Int, in webView: WKWebView) {
+        func show(
+            _ markdown: String, css: String, plantUMLTheme: String, revision: Int, in webView: WKWebView
+        ) {
             let cssChanged = css != self.css
+            let plantUMLThemeChanged = plantUMLTheme != self.plantUMLTheme
             let markdownChanged = markdown != self.markdown
             let revisionChanged = revision != self.revision
             self.css = css
+            self.plantUMLTheme = plantUMLTheme
             self.markdown = markdown
             self.revision = revision
             // 読み込み中に届いた内容は、didFinish でまとめて反映する。
             guard isPageReady else { return }
             if cssChanged {
                 applyStyle(in: webView)
+            }
+            if plantUMLThemeChanged {
+                applyPlantUMLTheme(in: webView)
             }
             if markdownChanged || revisionChanged {
                 render(in: webView, replacingAll: revisionChanged)
@@ -72,6 +82,7 @@ struct MarkdownWebView: NSViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             isPageReady = true
             applyStyle(in: webView)
+            applyPlantUMLTheme(in: webView)
             render(in: webView, replacingAll: true)
         }
 
@@ -99,6 +110,12 @@ struct MarkdownWebView: NSViewRepresentable {
 
         private func applyStyle(in webView: WKWebView) {
             webView.callAsyncJavaScript("setUserStyle(css)", arguments: ["css": css], in: nil, in: .page)
+        }
+
+        private func applyPlantUMLTheme(in webView: WKWebView) {
+            webView.callAsyncJavaScript(
+                "setPlantUMLTheme(name)", arguments: ["name": plantUMLTheme], in: nil, in: .page
+            )
         }
 
         /// replacingAll が false なら、変わった部分だけを差し替える。

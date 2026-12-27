@@ -7,6 +7,7 @@ struct ContentView: View {
     @Environment(ThemeStore.self) private var themes
     @Environment(FolderAccess.self) private var folderAccess
     @AppStorage(ThemeStore.selectionKey) private var theme = ""
+    @AppStorage(PlantUMLThemeMenu.selectionKey) private var plantUMLTheme = ""
     @State private var deniedImage: URL?
     /// 開いたあとに保存された、最新の内容。
     @State private var savedMarkdown: String?
@@ -31,6 +32,7 @@ struct ContentView: View {
             MarkdownWebView(
                 markdown: savedMarkdown ?? markdown,
                 css: themes.css(named: theme),
+                plantUMLTheme: plantUMLTheme,
                 folder: fileURL?.deletingLastPathComponent(),
                 revision: folderAccess.revision,
                 onImageDenied: { deniedImage = $0 }
