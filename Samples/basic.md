@@ -28,7 +28,3 @@ print(message)
 > 引用文です。
 
 リンク: https://commonmark.org/
-
-次の行は、太字にならずタグのまま文字で見えれば正常です。
-
-<b>HTML タグ</b>

@@ -6,6 +6,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
+    "dompurify": "3.5.2",
     "esbuild": "0.28.2",
     "github-markdown-css": "5.9.0",
     "markdown-it": "15.2.1",

@@ -1,11 +1,52 @@
-// html: false のため、Markdown 内の生の HTML は実行されず文字として表示される。
-const md = window.markdownit({ html: false, linkify: true });
+// Markdown の中の HTML も描画する。安全でないものは sanitize で取り除く。
+const md = window.markdownit({ html: true, linkify: true });
 
 // Swift 側（MarkdownWebView）から呼ばれる。
 function renderMarkdown(source) {
   const content = document.getElementById("content");
-  content.innerHTML = md.render(source);
+  const fragment = sanitize(md.render(source));
+  useLocalImages(fragment);
+  content.replaceChildren(fragment);
   highlightCodeBlocks(content);
+}
+
+// GitHub と同じように、スクリプト、フォーム、style の指定などを取り除く。
+function sanitize(html) {
+  return DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ["style", "form", "input", "button", "select", "textarea", "dialog", "audio", "video"],
+    RETURN_DOM_FRAGMENT: true,
+  });
+}
+
+DOMPurify.addHook("uponSanitizeAttribute", (_node, data) => {
+  // style は、表の列をそろえるために markdown-it が付けるものだけを残す。
+  if (data.attrName === "style" && !/^text-align:(left|center|right)$/.test(data.attrValue)) {
+    data.keepAttr = false;
+  }
+});
+
+// 相対パスの画像は、Swift 側（LocalImageLoader）が文書のフォルダから読み込む。
+function useLocalImages(fragment) {
+  for (const image of fragment.querySelectorAll("img[src]")) {
+    image.setAttribute("src", localImageURL(image.getAttribute("src")));
+  }
+  for (const source of fragment.querySelectorAll("picture > source[srcset]")) {
+    const srcset = source.getAttribute("srcset").trim();
+    // 複数の候補（"a.png 1x, b.png 2x"）には対応しない。
+    if (!/[\s,]/.test(srcset)) source.setAttribute("srcset", localImageURL(srcset));
+  }
+}
+
+function localImageURL(src) {
+  if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) return src;
+  let path = src.replace(/[?#].*$/, "");
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // "100%.png" のように、エンコードされていない % を含む名前はそのまま使う。
+  }
+  return `leaf-image://document/?path=${encodeURIComponent(path)}`;
 }
 
 // Swift 側から呼ばれる。自作 CSS がなければ空文字を渡す。

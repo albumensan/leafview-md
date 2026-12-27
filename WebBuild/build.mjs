@@ -14,16 +14,17 @@ await build({
   target: "safari17",
 });
 
-const markdownIt = await readFile(
-  new URL("markdown-it/dist/browser/markdown-it.umd.min.js", modules),
-  "utf8",
-);
-await writeFile(
-  new URL("markdown-it.min.js", out),
-  markdownIt.replace(/^\/\/# sourceMappingURL=.*\n?/m, ""),
-);
+// 配布済みの JS は、同梱しないソースマップへの参照だけを消して使う。
+for (const [from, to] of [
+  ["markdown-it/dist/browser/markdown-it.umd.min.js", "markdown-it.min.js"],
+  ["dompurify/dist/purify.min.js", "purify.min.js"],
+]) {
+  const source = await readFile(new URL(from, modules), "utf8");
+  await writeFile(new URL(to, out), source.replace(/^\/\/# sourceMappingURL=.*\n?/m, ""));
+}
 
 for (const [from, to] of [
+  ["dompurify/LICENSE", "dompurify.LICENSE.txt"],
   ["github-markdown-css/github-markdown.css", "github-markdown.css"],
   ["github-markdown-css/license", "github-markdown-css.LICENSE.txt"],
   ["markdown-it/LICENSE", "markdown-it.LICENSE.txt"],

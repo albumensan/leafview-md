@@ -5,11 +5,13 @@ struct LeafViewMDApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
     @State private var themes = ThemeStore()
+    @State private var folderAccess = FolderAccess()
 
     var body: some Scene {
         DocumentGroup(viewing: MarkdownDocument.self) { file in
-            ContentView(markdown: file.document.text)
+            ContentView(markdown: file.document.text, fileURL: file.fileURL)
                 .environment(themes)
+                .environment(folderAccess)
         }
         .defaultSize(width: 900, height: 700)
         .commands {

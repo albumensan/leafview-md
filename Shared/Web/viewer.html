@@ -2,12 +2,13 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <!-- 同梱ファイル以外のスクリプトや通信を禁止する。画像だけは Web 上のものも表示する。 -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; img-src file: data: https: http:">
+  <!-- 同梱ファイル以外のスクリプトや通信を禁止する。画像だけは Web 上と、文書のフォルダのもの（leaf-image:）も表示する。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; img-src file: data: https: http: leaf-image:">
   <link rel="stylesheet" href="viewer.css">
   <!-- 自作 CSS。viewer.js の setUserStyle が書き換える。 -->
   <style id="user-style"></style>
   <script src="markdown-it.min.js"></script>
+  <script src="purify.min.js"></script>
   <script src="viewer.js"></script>
 </head>
 <body class="markdown-body vscode-body">
