@@ -12,6 +12,8 @@ struct MarkdownWebView: NSViewRepresentable {
     var folder: URL?
     /// 値が変わると描画し直す。フォルダの読み取りが許可されたときに使う。
     var revision = 0
+    /// false なら Web 上の画像を読み込まない。
+    var allowsWebImages = true
     /// 画像の読み取りが許可されていないときに、その画像の場所を渡して呼ばれる。
     var onImageDenied: (URL) -> Void = { _ in }
 
@@ -22,6 +24,18 @@ struct MarkdownWebView: NSViewRepresentable {
         return url
     }()
 
+    /// viewer.html の CSP に重ねて、画像を手元のものだけに絞る。
+    private static let webImageBlocker = WKUserScript(
+        source: """
+        const policy = document.createElement("meta");
+        policy.httpEquiv = "Content-Security-Policy";
+        policy.content = "img-src file: data: leaf-image:";
+        document.head.append(policy);
+        """,
+        injectionTime: .atDocumentEnd,
+        forMainFrameOnly: true
+    )
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -29,6 +43,9 @@ struct MarkdownWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.setURLSchemeHandler(context.coordinator.imageLoader, forURLScheme: LocalImageLoader.scheme)
+        if !allowsWebImages {
+            configuration.userContentController.addUserScript(Self.webImageBlocker)
+        }
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         // ピンチイン・アウトで拡大・縮小できるようにする。

@@ -14,7 +14,9 @@ final class PreviewController: NSViewController, QLPreviewingController {
         let content = NSHostingView(rootView: MarkdownWebView(
             markdown: markdown,
             css: SharedTheme.css,
-            plantUMLTheme: SharedTheme.plantUMLTheme
+            plantUMLTheme: SharedTheme.plantUMLTheme,
+            // 選んでスペースキーを押しただけで、外部のサーバーに通信しないようにする。
+            allowsWebImages: false
         ))
         // 中身の大きさではなく、プレビューの大きさに合わせる。
         content.sizingOptions = []
