@@ -124,9 +124,10 @@ function sanitize(html) {
   });
 }
 
-DOMPurify.addHook("uponSanitizeAttribute", (_node, data) => {
+DOMPurify.addHook("uponSanitizeAttribute", (node, data) => {
   // style は、表の列をそろえるために markdown-it が付けるものだけを残す。
-  if (data.attrName === "style" && !/^text-align:(left|center|right)$/.test(data.attrValue)) {
+  // 図（SVG）では、色や線の指定に使われるので残す。
+  if (data.attrName === "style" && !(node instanceof SVGElement) && !/^text-align:(left|center|right)$/.test(data.attrValue)) {
     data.keepAttr = false;
   }
 });
@@ -190,16 +191,21 @@ async function highlightCodeBlocks(content) {
   }
 }
 
-// 図ごとの、元の文字列（source）と、描画済みの内容（rendered）。
+// コードブロックの言語名と、図を描く関数。
+const diagramRenderers = new Map([["mermaid", drawMermaid], ["plantuml", drawPlantUML], ["puml", drawPlantUML]]);
+
+// 図ごとの、元の文字列（source）、描く関数（draw）、描画済みの外観（rendered）。
 const diagrams = new WeakMap();
 
-// mermaid のコードブロックを、あとで図に置き換わる要素で包む。
+// 図のコードブロックを、あとで図に置き換わる要素で包む。
 function prepareDiagrams(fragment) {
-  for (const code of fragment.querySelectorAll("pre > code.language-mermaid")) {
+  for (const code of fragment.querySelectorAll('pre > code[class^="language-"]')) {
+    const draw = diagramRenderers.get(code.className.slice("language-".length));
+    if (!draw) continue;
     const pre = code.parentElement;
     const diagram = document.createElement("div");
     diagram.className = "leaf-diagram";
-    diagrams.set(diagram, { source: code.textContent });
+    diagrams.set(diagram, { source: code.textContent, draw });
     // Shiki で色付けする対象から外す。
     code.removeAttribute("class");
     pre.replaceWith(diagram);
@@ -217,24 +223,30 @@ function keepOldDiagrams(removed, added) {
 let diagramQueue = Promise.resolve();
 let diagramCount = 0;
 
-// まだ描いていない図と、外観が変わった図を描く。mermaid の設定は全体で 1 つなので、順番に処理する。
+// まだ描いていない図と、外観が変わった図を、順番に描く。
 function renderDiagrams() {
   diagramQueue = diagramQueue.then(renderPendingDiagrams).catch(console.error);
 }
 
 async function renderPendingDiagrams() {
-  const theme = darkAppearance.matches ? "dark" : "default";
+  const dark = darkAppearance.matches;
   for (const diagram of document.querySelectorAll(".leaf-diagram")) {
     const state = diagrams.get(diagram);
-    if (!state || !diagram.isConnected || state.rendered === theme) continue;
-    // 部品は大きいので、必要になったときに一度だけ読み込む。
-    await loadScript("mermaid.min.js");
-    diagram.replaceChildren(...(await drawMermaid(state.source, theme)));
-    state.rendered = theme;
+    if (!state || !diagram.isConnected || state.rendered === dark) continue;
+    let nodes;
+    try {
+      nodes = await state.draw(state.source, dark);
+    } catch (error) {
+      nodes = diagramError(error, state.source);
+    }
+    diagram.replaceChildren(...nodes);
+    state.rendered = dark;
   }
 }
 
-async function drawMermaid(source, theme) {
+async function drawMermaid(source, dark) {
+  // 部品は大きいので、必要になったときに一度だけ読み込む。
+  await loadScript("mermaid.min.js");
   const workspace = document.querySelector("body > #diagram-workspace");
   workspace.style.width = `${document.getElementById("content").clientWidth}px`;
   try {
@@ -242,18 +254,37 @@ async function drawMermaid(source, theme) {
       startOnLoad: false,
       securityLevel: "strict",
       suppressErrorRendering: true,
-      theme,
+      theme: dark ? "dark" : "default",
       fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
     });
     const { svg } = await window.mermaid.render(`leaf-mermaid-${++diagramCount}`, source, workspace);
     const template = document.createElement("template");
     template.innerHTML = svg;
     return template.content.childNodes;
-  } catch (error) {
-    return diagramError(error, source);
   } finally {
     workspace.replaceChildren();
   }
+}
+
+async function drawPlantUML(source, dark) {
+  await loadScript("plantuml.min.js");
+  const isComplete = /^\s*@start/m.test(source);
+  const svg = await window.renderPlantUML(isComplete ? source : `@startuml\n${source}\n@enduml`, dark);
+  const fragment = DOMPurify.sanitize(svg, {
+    USE_PROFILES: { svg: true, svgFilters: true },
+    RETURN_DOM_FRAGMENT: true,
+  });
+  // 誤りがあると、理由を書いた画像が返る。ほかの図と同じ形で表示するため、行番号と理由を取り出す。
+  const texts = [...fragment.querySelectorAll("text")].map((text) => text.textContent.trim());
+  const line = texts[1]?.match(/^\[From textarea \(line (\d+)\)/)?.[1];
+  if (line) throw new Error(`${line - (isComplete ? 0 : 1)} 行目: ${texts.at(-1)}`);
+  // ダークのとき、図によって付く背景色を消し、本文の背景になじませる。
+  const background = fragment.querySelector('svg > rect[fill="#1B1B1B"]');
+  if (background) {
+    background.parentElement.style.removeProperty("background-color");
+    background.remove();
+  }
+  return fragment.childNodes;
 }
 
 // 描けない図は、その場所に理由と元の文字列を表示する。

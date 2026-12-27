@@ -5,14 +5,18 @@ import { copyFile, readFile, writeFile } from "node:fs/promises";
 const out = new URL("../Shared/Web/", import.meta.url);
 const modules = new URL("./node_modules/", import.meta.url);
 
-await build({
-  entryPoints: ["highlighter.mjs"],
-  outfile: new URL("highlighter.min.js", out).pathname,
-  bundle: true,
-  minify: true,
-  format: "iife",
-  target: "safari17",
-});
+for (const name of ["highlighter", "plantuml"]) {
+  await build({
+    entryPoints: [`${name}.mjs`],
+    outfile: new URL(`${name}.min.js`, out).pathname,
+    bundle: true,
+    minify: true,
+    format: "iife",
+    target: "safari17",
+    // Graphviz の部品が Node.js で動くときだけ使うもの。
+    external: ["url"],
+  });
+}
 
 // 配布済みの JS は、同梱しないソースマップへの参照だけを消して使う。
 for (const [from, to] of [
@@ -25,6 +29,11 @@ for (const [from, to] of [
 }
 
 for (const [from, to] of [
+  // PlantUML が、絵文字、アイコン、テーマを使う図のときだけ読み込む。ファイル名は変えられない。
+  ["@plantuml/core/emoji.js", "emoji.js"],
+  ["@plantuml/core/openiconic.js", "openiconic.js"],
+  ["@plantuml/core/themes.js", "themes.js"],
+  ["@plantuml/core/LICENSE", "plantuml.LICENSE.txt"],
   ["dompurify/LICENSE", "dompurify.LICENSE.txt"],
   ["github-markdown-css/github-markdown.css", "github-markdown.css"],
   ["github-markdown-css/license", "github-markdown-css.LICENSE.txt"],
