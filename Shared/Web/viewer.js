@@ -34,16 +34,17 @@ function updateBlocks(content, fragment) {
 
   const used = new Set(nodes);
   const removed = oldNodes.filter((node) => !used.has(node));
-  const added = newNodes.filter((node) => used.has(node));
-  keepDetailsOpen(removed, added);
-  keepOldDiagrams(removed, added);
 
   // 画面の上端にあるブロックを目印にし、更新後も同じ高さに見えるようにスクロールする。
   // そのブロック自体が変わったときは、直前の残っているブロックを目印にする。
-  const isVisible = (node) => node instanceof Element && node.getBoundingClientRect().bottom > 0;
-  const top = window.scrollY > 0 ? oldNodes.findIndex(isVisible) : -1;
+  const top = oldNodes.indexOf(topVisibleBlock());
   const anchor = oldNodes.slice(0, top + 1).findLast((node) => node instanceof Element && used.has(node));
-  const before = anchor?.getBoundingClientRect().top;
+  const before = anchor && blockRect(anchor).top;
+
+  // 前の図の中身を移すと高さが変わるので、位置を測ったあとに行う。
+  const added = newNodes.filter((node) => used.has(node));
+  keepDetailsOpen(removed, added);
+  keepOldDiagrams(removed, added);
 
   for (const node of removed) node.remove();
   // すでに正しい位置にあるブロックは動かさない。
@@ -53,7 +54,52 @@ function updateBlocks(content, fragment) {
     else content.insertBefore(node, next);
   }
 
-  if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
+  if (anchor) window.scrollBy({ top: blockRect(anchor).top - before, behavior: "instant" });
+}
+
+// 画面の上端にかかっているブロック。先頭までスクロールしているときは undefined。
+function topVisibleBlock() {
+  if (window.scrollY <= 0) return undefined;
+  return [...document.getElementById("content").children].find((block) => blockRect(block).bottom > 0);
+}
+
+// 拡大・縮小の影響を除いた、画面上でのブロックの位置。
+// getBoundingClientRect は、WebKit の版によって CSS の zoom で割った値を返すので、実際の大きさに直す。
+function blockRect(block) {
+  const content = document.getElementById("content");
+  const ratio = document.body.getBoundingClientRect().height / content.getBoundingClientRect().height;
+  const scale = Math.abs(ratio - zoom) < Math.abs(ratio - 1) ? zoom : 1;
+  const { top, bottom, height } = block.getBoundingClientRect();
+  return { top: top * scale, bottom: bottom * scale, height: height * scale };
+}
+
+const zoomLevels = [0.5, 0.75, 0.85, 1, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3];
+let zoom = 1;
+
+// 以下の 3 つは Swift 側（Zoom）から呼ばれる。
+function zoomIn() {
+  setZoom(zoomLevels.find((level) => level > zoom) ?? zoom);
+}
+
+function zoomOut() {
+  setZoom(zoomLevels.findLast((level) => level < zoom) ?? zoom);
+}
+
+function resetZoom() {
+  setZoom(1);
+}
+
+// 文字を折り返し直して拡大・縮小し、画面の上端に見えていた場所を保つ。
+function setZoom(level) {
+  const block = topVisibleBlock();
+  const before = block && blockRect(block);
+  zoom = level;
+  document.getElementById("content").style.zoom = level;
+  if (!block) return;
+  const after = blockRect(block);
+  // ブロックの途中が上端にあるときは、その割合を保つ。
+  const target = before.top < 0 ? (before.top / before.height) * after.height : before.top;
+  window.scrollBy({ top: after.top - target, behavior: "instant" });
 }
 
 // 折りたたみの数が同じなら、開閉の状態を引き継ぐ。
@@ -189,7 +235,7 @@ async function renderPendingDiagrams() {
 }
 
 async function drawMermaid(source, theme) {
-  const workspace = document.getElementById("diagram-workspace");
+  const workspace = document.querySelector("body > #diagram-workspace");
   workspace.style.width = `${document.getElementById("content").clientWidth}px`;
   try {
     window.mermaid.initialize({
