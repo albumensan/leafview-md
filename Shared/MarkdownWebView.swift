@@ -19,6 +19,8 @@ struct MarkdownWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let webView = WKWebView()
         webView.navigationDelegate = context.coordinator
+        // 読み込み中の白い画面がダークで光って見えるのを防ぐため、描画が済むまで隠す。
+        webView.alphaValue = 0
         let page = Self.page
         webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
         return webView
@@ -78,6 +80,7 @@ struct MarkdownWebView: NSViewRepresentable {
                 if case .failure(let error) = result {
                     print("Markdown の描画に失敗しました: \(error)")
                 }
+                webView.alphaValue = 1
             }
         }
     }

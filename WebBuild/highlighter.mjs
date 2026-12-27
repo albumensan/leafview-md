@@ -46,5 +46,7 @@ window.highlightCode = (code, language) => {
     lang: language,
     themes: { light: "github-light", dark: "github-dark" },
     defaultColor: "light-dark()",
+    // JavaScriptCore では JS / TS の初回の処理が既定の制限（500 ms）を超え、色付けが途中で切れる。
+    tokenizeTimeLimit: 0,
   });
 };
