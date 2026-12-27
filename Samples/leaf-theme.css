@@ -1,0 +1,20 @@
+/* 自作 CSS の見本。GitHub 風テーマから変えたい部分だけを書く。 */
+h1,
+h2 {
+  color: #2e7d32;
+  border-bottom: 2px solid #81c784;
+}
+
+pre {
+  background: #f1f8e9;
+}
+
+/* ダークのときだけの指定。VS Code の CSS と同じ書き方も使える。 */
+.vscode-dark h1,
+.vscode-dark h2 {
+  color: #a5d6a7;
+}
+
+.vscode-dark pre {
+  background: #1b2a1c;
+}

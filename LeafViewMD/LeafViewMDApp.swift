@@ -4,14 +4,18 @@ import SwiftUI
 struct LeafViewMDApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
+    @State private var themes = ThemeStore()
+
     var body: some Scene {
         DocumentGroup(viewing: MarkdownDocument.self) { file in
             ContentView(markdown: file.document.text)
+                .environment(themes)
         }
         .defaultSize(width: 900, height: 700)
         .commands {
             CommandGroup(before: .toolbar) {
                 AppearancePicker()
+                ThemeMenu(themes: themes)
             }
         }
     }

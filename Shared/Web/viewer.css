@@ -1,19 +1,21 @@
-/* 見た目の基本は github-markdown.css。ここではアプリの画面に合わせる分だけを書く。 */
-:root {
-  color-scheme: light dark;
-}
+/*
+ * 同梱の CSS はすべてレイヤーに入れる。レイヤーに入っていない自作 CSS は、
+ * `h1 { … }` のような簡単な書き方でも必ずこちらより優先される。
+ */
+@import url("github-markdown.css") layer(github);
 
-body {
-  margin: 0;
-}
+@layer app {
+  :root {
+    color-scheme: light dark;
+  }
 
-#content {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 32px;
-}
+  body {
+    margin: 0;
+  }
 
-/* 背景はほかのコードブロックと同じ GitHub の色にそろえる。 */
-.markdown-body pre.shiki {
-  background-color: var(--bgColor-muted) !important;
+  #content {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px;
+  }
 }

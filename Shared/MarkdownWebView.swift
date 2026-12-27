@@ -4,6 +4,8 @@ import WebKit
 /// 同梱した HTML と markdown-it で Markdown を描画するビュー。
 struct MarkdownWebView: NSViewRepresentable {
     let markdown: String
+    /// GitHub 風テーマに重ねる自作 CSS。
+    var css = ""
 
     private static let page: URL = {
         guard let url = Bundle.main.url(forResource: "viewer", withExtension: "html") else {
@@ -27,24 +29,32 @@ struct MarkdownWebView: NSViewRepresentable {
     }
 
     func updateNSView(_ webView: WKWebView, context: Context) {
-        context.coordinator.show(markdown, in: webView)
+        context.coordinator.show(markdown, css: css, in: webView)
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         private var markdown = ""
+        private var css = ""
         private var isPageReady = false
 
-        func show(_ markdown: String, in webView: WKWebView) {
-            guard markdown != self.markdown else { return }
+        func show(_ markdown: String, css: String, in webView: WKWebView) {
+            let cssChanged = css != self.css
+            let markdownChanged = markdown != self.markdown
+            self.css = css
             self.markdown = markdown
-            // 読み込み中に届いた内容は、didFinish でまとめて描画する。
-            if isPageReady {
+            // 読み込み中に届いた内容は、didFinish でまとめて反映する。
+            guard isPageReady else { return }
+            if cssChanged {
+                applyStyle(in: webView)
+            }
+            if markdownChanged {
                 render(in: webView)
             }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             isPageReady = true
+            applyStyle(in: webView)
             render(in: webView)
         }
 
@@ -68,6 +78,10 @@ struct MarkdownWebView: NSViewRepresentable {
                 NSWorkspace.shared.open(url)
             }
             decisionHandler(.cancel)
+        }
+
+        private func applyStyle(in webView: WKWebView) {
+            webView.callAsyncJavaScript("setUserStyle(css)", arguments: ["css": css], in: nil, in: .page)
         }
 
         private func render(in webView: WKWebView) {

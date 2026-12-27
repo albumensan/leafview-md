@@ -48,5 +48,7 @@ window.highlightCode = (code, language) => {
     defaultColor: "light-dark()",
     // JavaScriptCore では JS / TS の初回の処理が既定の制限（500 ms）を超え、色付けが途中で切れる。
     tokenizeTimeLimit: 0,
+    // 背景は CSS で決める。直接の指定が残ると、自作 CSS で変えられない。
+    transformers: [{ pre: (node) => { delete node.properties.style; } }],
   });
 };
