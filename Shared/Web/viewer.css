@@ -24,6 +24,10 @@
     overflow: auto hidden;
   }
 
+  .leaf-diagram > pre {
+    margin-bottom: 0;
+  }
+
   .leaf-diagram > svg {
     display: block;
     max-width: var(--diagram-width, 100%);

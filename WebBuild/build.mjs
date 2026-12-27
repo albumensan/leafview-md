@@ -46,5 +46,11 @@ for (const [from, to] of [
 
 // アプリのメニューに並べる、PlantUML のテーマの名前。themes.js は PLANTUML_THEMES に登録するだけのもの。
 await import(new URL("@plantuml/core/themes.js", modules));
-const themes = Object.keys(globalThis.PLANTUML_THEMES).filter((name) => name !== "_none_");
+// 矢印のラベルが白い背景に白い文字になり、読めないテーマは並べない。図の中の !theme では使える。
+const unreadable = [
+  "black-knight", "cyborg", "cyborg-outline", "hacker", "minty", "sandstone",
+  "sketchy", "spacelab", "spacelab-white", "superhero", "superhero-outline", "united",
+];
+const themes = Object.keys(globalThis.PLANTUML_THEMES)
+  .filter((name) => name !== "_none_" && !unreadable.includes(name));
 await writeFile(new URL("plantuml-themes.json", out), `${JSON.stringify(themes, null, 2)}\n`);
