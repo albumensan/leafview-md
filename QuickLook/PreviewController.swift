@@ -5,8 +5,8 @@ import SwiftUI
 /// Finder でスペースキーを押したときのプレビュー。アプリ本体と同じビューで描画する。
 final class PreviewController: NSViewController, QLPreviewingController {
     override func loadView() {
-        view = NSView()
-        preferredContentSize = NSSize(width: 800, height: 900)
+        // preferredContentSize を使うと、その大きさに固定されることがある。
+        view = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 900))
     }
 
     func preparePreviewOfFile(at url: URL) async throws {
