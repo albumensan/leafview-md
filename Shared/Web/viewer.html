@@ -2,11 +2,14 @@
 <html>
 <head>
   <meta charset="utf-8">
+  <!-- 同梱ファイル以外のスクリプトや通信を禁止する。画像だけは Web 上のものも表示する。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; img-src file: data: https: http:">
+  <link rel="stylesheet" href="github-markdown.css">
   <link rel="stylesheet" href="viewer.css">
   <script src="markdown-it.min.js"></script>
   <script src="viewer.js"></script>
 </head>
-<body>
+<body class="markdown-body">
   <main id="content"></main>
 </body>
 </html>

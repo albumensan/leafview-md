@@ -23,3 +23,6 @@ build/
 *.p8
 *.mobileprovision
 *.provisionprofile
+
+# 同梱する JS を作るための作業用
+node_modules/

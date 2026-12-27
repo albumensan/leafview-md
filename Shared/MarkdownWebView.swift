@@ -5,6 +5,13 @@ import WebKit
 struct MarkdownWebView: NSViewRepresentable {
     let markdown: String
 
+    private static let page: URL = {
+        guard let url = Bundle.main.url(forResource: "viewer", withExtension: "html") else {
+            fatalError("viewer.html がアプリに含まれていません")
+        }
+        return url
+    }()
+
     func makeCoordinator() -> Coordinator {
         Coordinator()
     }
@@ -12,9 +19,7 @@ struct MarkdownWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let webView = WKWebView()
         webView.navigationDelegate = context.coordinator
-        guard let page = Bundle.main.url(forResource: "viewer", withExtension: "html") else {
-            fatalError("viewer.html がアプリに含まれていません")
-        }
+        let page = Self.page
         webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
         return webView
     }
@@ -41,23 +46,23 @@ struct MarkdownWebView: NSViewRepresentable {
             render(in: webView)
         }
 
-        /// リンクはビューアー内で開かず、既定のブラウザに渡す。
+        /// 表示するのは同梱の viewer.html だけ。Web リンクは既定のブラウザに渡し、ほかの移動は止める。
         func webView(
             _ webView: WKWebView,
             decidePolicyFor navigationAction: WKNavigationAction,
             decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
         ) {
-            guard navigationAction.navigationType == .linkActivated,
-                  let url = navigationAction.request.url else {
+            guard let url = navigationAction.request.url else {
+                decisionHandler(.cancel)
+                return
+            }
+            // ページ内リンク（#見出し）も viewer.html への移動として届く。
+            if url.isFileURL, url.path == MarkdownWebView.page.path {
                 decisionHandler(.allow)
                 return
             }
-            // ページ内リンク（#見出し）は file URL のまま届くので、そのまま許可する。
-            if url.isFileURL, url.fragment != nil, url.path == webView.url?.path {
-                decisionHandler(.allow)
-                return
-            }
-            if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+            if navigationAction.navigationType == .linkActivated,
+               ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") {
                 NSWorkspace.shared.open(url)
             }
             decisionHandler(.cancel)

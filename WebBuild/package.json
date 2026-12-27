@@ -1,0 +1,14 @@
+{
+  "name": "leafview-web-assets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "github-markdown-css": "5.9.0",
+    "markdown-it": "15.2.1",
+    "shiki": "4.8.2"
+  }
+}
