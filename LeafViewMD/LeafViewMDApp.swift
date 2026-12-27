@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 @main
 struct LeafViewMDApp: App {
@@ -19,7 +20,10 @@ struct LeafViewMDApp: App {
                 AppearancePicker()
                 ThemeMenu(themes: themes)
                 Divider()
-                ResetZoomButton()
+                Button("実際のサイズ") {
+                    NSApp.mainWindow?.contentView?.firstWebView?.resetZoom()
+                }
+                .keyboardShortcut("0")
                 Divider()
             }
         }
@@ -34,18 +38,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-extension FocusedValues {
-    /// 手前のウィンドウの表示倍率を 100% に戻す。
-    @Entry var resetZoom: (() -> Void)?
-}
-
-private struct ResetZoomButton: View {
-    @FocusedValue(\.resetZoom) private var resetZoom
-
-    var body: some View {
-        Button("実際のサイズ") { resetZoom?() }
-            .keyboardShortcut("0")
-            .disabled(resetZoom == nil)
+private extension NSView {
+    var firstWebView: WKWebView? {
+        self as? WKWebView ?? subviews.lazy.compactMap(\.firstWebView).first
     }
 }
 

@@ -10,7 +10,6 @@ struct ContentView: View {
     @State private var deniedImage: URL?
     /// 開いたあとに保存された、最新の内容。
     @State private var savedMarkdown: String?
-    @State private var zoomResets = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,12 +33,10 @@ struct ContentView: View {
                 css: themes.css(named: theme),
                 folder: fileURL?.deletingLastPathComponent(),
                 revision: folderAccess.revision,
-                zoomResets: zoomResets,
                 onImageDenied: { deniedImage = $0 }
             )
         }
         .frame(minWidth: 480, minHeight: 360)
-        .focusedSceneValue(\.resetZoom) { zoomResets += 1 }
         .task(id: fileURL) {
             guard let fileURL else { return }
             await FileWatcher.watch(fileURL) { savedMarkdown = $0 }
