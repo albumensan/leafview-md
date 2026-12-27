@@ -79,7 +79,7 @@ final class ThemeStore {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         let all = files
             .filter { $0.pathExtension.lowercased() == "css" }
-            .compactMap { file in
+            .compactMap { file -> Theme? in
                 guard let css = try? String(contentsOf: file, encoding: .utf8) else { return nil }
                 return Theme(name: file.deletingPathExtension().lastPathComponent, css: css)
             }

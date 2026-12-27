@@ -7,8 +7,8 @@ section:not(.invert) {
   color: #1b4332;
 }
 
-h1,
-h2 {
+section:not(.invert) h1,
+section:not(.invert) h2 {
   color: #2d6a4f;
   border-bottom: 4px solid #74c69d;
 }
