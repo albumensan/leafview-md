@@ -10,6 +10,8 @@ struct MarkdownWebView: NSViewRepresentable {
     var folder: URL?
     /// 値が変わると描画し直す。フォルダの読み取りが許可されたときに使う。
     var revision = 0
+    /// 値が変わると、表示倍率を 100% に戻す。
+    var zoomResets = 0
     /// 画像の読み取りが許可されていないときに、その画像の場所を渡して呼ばれる。
     var onImageDenied: (URL) -> Void = { _ in }
 
@@ -42,6 +44,7 @@ struct MarkdownWebView: NSViewRepresentable {
         let imageLoader = context.coordinator.imageLoader
         imageLoader.folder = folder
         imageLoader.onDenied = onImageDenied
+        context.coordinator.resetZoomIfNeeded(zoomResets, in: webView)
         context.coordinator.show(markdown, css: css, revision: revision, in: webView)
     }
 
@@ -50,7 +53,14 @@ struct MarkdownWebView: NSViewRepresentable {
         private var markdown = ""
         private var css = ""
         private var revision = 0
+        private var zoomResets = 0
         private var isPageReady = false
+
+        func resetZoomIfNeeded(_ zoomResets: Int, in webView: WKWebView) {
+            guard zoomResets != self.zoomResets else { return }
+            self.zoomResets = zoomResets
+            webView.setMagnification(1, centeredAt: CGPoint(x: webView.bounds.midX, y: webView.bounds.midY))
+        }
 
         func show(_ markdown: String, css: String, revision: Int, in webView: WKWebView) {
             let cssChanged = css != self.css

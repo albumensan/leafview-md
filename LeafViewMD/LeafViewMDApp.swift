@@ -18,6 +18,9 @@ struct LeafViewMDApp: App {
             CommandGroup(before: .toolbar) {
                 AppearancePicker()
                 ThemeMenu(themes: themes)
+                Divider()
+                ResetZoomButton()
+                Divider()
             }
         }
     }
@@ -28,6 +31,21 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         let saved = UserDefaults.standard.string(forKey: Appearance.storageKey)
         saved.flatMap(Appearance.init)?.apply()
+    }
+}
+
+extension FocusedValues {
+    /// 手前のウィンドウの表示倍率を 100% に戻す。
+    @Entry var resetZoom: (() -> Void)?
+}
+
+private struct ResetZoomButton: View {
+    @FocusedValue(\.resetZoom) private var resetZoom
+
+    var body: some View {
+        Button("実際のサイズ") { resetZoom?() }
+            .keyboardShortcut("0")
+            .disabled(resetZoom == nil)
     }
 }
 
