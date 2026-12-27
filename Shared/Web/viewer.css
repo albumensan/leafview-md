@@ -18,4 +18,28 @@
     margin: 0 auto;
     padding: 32px;
   }
+
+  .leaf-diagram {
+    margin-bottom: 16px;
+  }
+
+  .leaf-diagram > svg {
+    display: block;
+    margin: 0 auto;
+  }
+
+  .leaf-diagram-error {
+    margin-bottom: 8px;
+    color: var(--fgColor-danger);
+    font: 85% ui-monospace, monospace;
+    white-space: pre-wrap;
+  }
+
+  /* 図の大きさを測るための、見えない作業場所。 */
+  #diagram-workspace {
+    position: fixed;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }

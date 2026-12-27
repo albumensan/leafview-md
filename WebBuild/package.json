@@ -10,6 +10,7 @@
     "esbuild": "0.28.2",
     "github-markdown-css": "5.9.0",
     "markdown-it": "15.2.1",
+    "mermaid": "13.0.0",
     "shiki": "4.8.2"
   }
 }

@@ -17,6 +17,7 @@ await build({
 // 配布済みの JS は、同梱しないソースマップへの参照だけを消して使う。
 for (const [from, to] of [
   ["markdown-it/dist/browser/markdown-it.umd.min.js", "markdown-it.min.js"],
+  ["mermaid/dist/mermaid.min.js", "mermaid.min.js"],
   ["dompurify/dist/purify.min.js", "purify.min.js"],
 ]) {
   const source = await readFile(new URL(from, modules), "utf8");
@@ -28,6 +29,7 @@ for (const [from, to] of [
   ["github-markdown-css/github-markdown.css", "github-markdown.css"],
   ["github-markdown-css/license", "github-markdown-css.LICENSE.txt"],
   ["markdown-it/LICENSE", "markdown-it.LICENSE.txt"],
+  ["mermaid/LICENSE", "mermaid.LICENSE.txt"],
   ["shiki/LICENSE", "shiki.LICENSE.txt"],
 ]) {
   await copyFile(new URL(from, modules), new URL(to, out));

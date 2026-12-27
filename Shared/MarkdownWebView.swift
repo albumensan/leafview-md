@@ -117,12 +117,3 @@ struct MarkdownWebView: NSViewRepresentable {
         }
     }
 }
-
-extension WKWebView {
-    /// 画面の中央に見えている場所を保ったまま、表示倍率を 100% に戻す。
-    func resetZoom() {
-        // 中央の点をそのまま渡すと、2 倍のとき以外は表示がずれる。Mac での実測に合わせて補正する。
-        let factor = magnification - 1
-        setMagnification(1, centeredAt: CGPoint(x: bounds.midX * factor, y: bounds.midY * factor))
-    }
-}

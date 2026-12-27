@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 @main
 struct LeafViewMDApp: App {
@@ -20,10 +19,7 @@ struct LeafViewMDApp: App {
                 AppearancePicker()
                 ThemeMenu(themes: themes)
                 Divider()
-                Button("実際のサイズ") {
-                    NSApp.mainWindow?.contentView?.firstWebView?.resetZoom()
-                }
-                .keyboardShortcut("0")
+                ZoomButtons()
                 Divider()
             }
         }
@@ -35,12 +31,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         let saved = UserDefaults.standard.string(forKey: Appearance.storageKey)
         saved.flatMap(Appearance.init)?.apply()
-    }
-}
-
-private extension NSView {
-    var firstWebView: WKWebView? {
-        self as? WKWebView ?? subviews.lazy.compactMap(\.firstWebView).first
+        Zoom.handleZoomInKey()
     }
 }
 
