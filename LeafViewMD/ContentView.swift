@@ -12,6 +12,8 @@ struct ContentView: View {
     /// 開いたあとに保存された、最新の内容。
     @State private var savedMarkdown: String?
 
+    private var css: String { themes.css(named: theme) }
+
     var body: some View {
         VStack(spacing: 0) {
             if let fileURL, let deniedImage {
@@ -31,7 +33,7 @@ struct ContentView: View {
             }
             MarkdownWebView(
                 markdown: savedMarkdown ?? markdown,
-                css: themes.css(named: theme),
+                css: css,
                 plantUMLTheme: plantUMLTheme,
                 folder: fileURL?.deletingLastPathComponent(),
                 revision: folderAccess.revision,
@@ -39,6 +41,8 @@ struct ContentView: View {
             )
         }
         .frame(minWidth: 480, minHeight: 360)
+        .onChange(of: css, initial: true) { SharedTheme.css = css }
+        .onChange(of: plantUMLTheme, initial: true) { SharedTheme.plantUMLTheme = plantUMLTheme }
         .task(id: fileURL) {
             guard let fileURL else { return }
             await FileWatcher.watch(fileURL) { savedMarkdown = $0 }

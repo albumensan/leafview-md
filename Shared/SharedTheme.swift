@@ -1,0 +1,20 @@
+import Foundation
+
+/// アプリで選んだテーマを Quick Look の拡張に渡す。
+///
+/// App Group は有料の開発者登録がないと安定して使えないため、両方のサンドボックスに
+/// 例外として許可した、共通の設定ファイルを使う（Config/ の entitlements を参照）。
+enum SharedTheme {
+    private static let defaults = UserDefaults(suiteName: "io.github.albumensan.LeafViewMD.shared")
+
+    /// 選択中の自作 CSS の中身。空なら GitHub 風テーマだけを使う。
+    static var css: String {
+        get { defaults?.string(forKey: "css") ?? "" }
+        set { defaults?.set(newValue, forKey: "css") }
+    }
+
+    static var plantUMLTheme: String {
+        get { defaults?.string(forKey: "plantUMLTheme") ?? "" }
+        set { defaults?.set(newValue, forKey: "plantUMLTheme") }
+    }
+}
