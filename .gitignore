@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcresult
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+
+# 配布物
+*.dmg
+*.pkg
+
+# 署名関連
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
