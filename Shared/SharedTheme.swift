@@ -13,6 +13,12 @@ enum SharedTheme {
         set { defaults?.set(newValue, forKey: "css") }
     }
 
+    /// Marp のスライドで使える、自作テーマの CSS。
+    static var marpThemes: [String] {
+        get { defaults?.stringArray(forKey: "marpThemes") ?? [] }
+        set { defaults?.set(newValue, forKey: "marpThemes") }
+    }
+
     static var plantUMLTheme: String {
         get { defaults?.string(forKey: "plantUMLTheme") ?? "" }
         set { defaults?.set(newValue, forKey: "plantUMLTheme") }

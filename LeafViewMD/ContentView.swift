@@ -35,6 +35,7 @@ struct ContentView: View {
                 markdown: savedMarkdown ?? markdown,
                 css: css,
                 plantUMLTheme: plantUMLTheme,
+                marpThemes: themes.marpThemes,
                 folder: fileURL?.deletingLastPathComponent(),
                 revision: folderAccess.revision,
                 onImageDenied: { deniedImage = $0 }
@@ -42,6 +43,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 480, minHeight: 360)
         .onChange(of: css, initial: true) { SharedTheme.css = css }
+        .onChange(of: themes.marpThemes, initial: true) { SharedTheme.marpThemes = themes.marpThemes }
         .onChange(of: plantUMLTheme, initial: true) { SharedTheme.plantUMLTheme = plantUMLTheme }
         .task(id: fileURL) {
             guard let fileURL else { return }

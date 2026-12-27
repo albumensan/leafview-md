@@ -6,6 +6,7 @@
     "build": "node build.mjs"
   },
   "devDependencies": {
+    "@marp-team/marp-core": "4.4.0",
     "@plantuml/core": "1.2026.10",
     "dompurify": "3.5.2",
     "esbuild": "0.28.2",

@@ -8,6 +8,8 @@ struct MarkdownWebView: NSViewRepresentable {
     var css = ""
     /// PlantUML の図に使う、同梱のテーマの名前。空なら外観に合わせた配色で描く。
     var plantUMLTheme = ""
+    /// Marp のスライドで使える、自作テーマの CSS。
+    var marpThemes: [String] = []
     /// 相対パスの画像を探すフォルダ。
     var folder: URL?
     /// 値が変わると描画し直す。フォルダの読み取りが許可されたときに使う。
@@ -61,7 +63,9 @@ struct MarkdownWebView: NSViewRepresentable {
         let imageLoader = context.coordinator.imageLoader
         imageLoader.folder = folder
         imageLoader.onDenied = onImageDenied
-        context.coordinator.show(markdown, css: css, plantUMLTheme: plantUMLTheme, revision: revision, in: webView)
+        context.coordinator.show(
+            markdown, css: css, plantUMLTheme: plantUMLTheme, marpThemes: marpThemes, revision: revision, in: webView
+        )
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
@@ -69,18 +73,22 @@ struct MarkdownWebView: NSViewRepresentable {
         private var markdown = ""
         private var css = ""
         private var plantUMLTheme = ""
+        private var marpThemes: [String] = []
         private var revision = 0
         private var isPageReady = false
 
         func show(
-            _ markdown: String, css: String, plantUMLTheme: String, revision: Int, in webView: WKWebView
+            _ markdown: String, css: String, plantUMLTheme: String, marpThemes: [String], revision: Int,
+            in webView: WKWebView
         ) {
             let cssChanged = css != self.css
             let plantUMLThemeChanged = plantUMLTheme != self.plantUMLTheme
+            let marpThemesChanged = marpThemes != self.marpThemes
             let markdownChanged = markdown != self.markdown
             let revisionChanged = revision != self.revision
             self.css = css
             self.plantUMLTheme = plantUMLTheme
+            self.marpThemes = marpThemes
             self.markdown = markdown
             self.revision = revision
             // 読み込み中に届いた内容は、didFinish でまとめて反映する。
@@ -91,6 +99,9 @@ struct MarkdownWebView: NSViewRepresentable {
             if plantUMLThemeChanged {
                 applyPlantUMLTheme(in: webView)
             }
+            if marpThemesChanged {
+                applyMarpThemes(in: webView)
+            }
             if markdownChanged || revisionChanged {
                 render(in: webView, replacingAll: revisionChanged)
             }
@@ -100,6 +111,7 @@ struct MarkdownWebView: NSViewRepresentable {
             isPageReady = true
             applyStyle(in: webView)
             applyPlantUMLTheme(in: webView)
+            applyMarpThemes(in: webView)
             render(in: webView, replacingAll: true)
         }
 
@@ -135,10 +147,16 @@ struct MarkdownWebView: NSViewRepresentable {
             )
         }
 
+        private func applyMarpThemes(in webView: WKWebView) {
+            webView.callAsyncJavaScript(
+                "setMarpThemes(themes)", arguments: ["themes": marpThemes], in: nil, in: .page
+            )
+        }
+
         /// replacingAll が false なら、変わった部分だけを差し替える。
         private func render(in webView: WKWebView, replacingAll: Bool) {
             webView.callAsyncJavaScript(
-                "renderMarkdown(source, replacingAll)",
+                "await renderMarkdown(source, replacingAll)",
                 arguments: ["source": markdown, "replacingAll": replacingAll],
                 in: nil,
                 in: .page

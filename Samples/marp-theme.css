@@ -1,0 +1,14 @@
+/* @theme leaf */
+/* Marp 用の自作テーマの例。「CSS を追加…」で追加し、スライドの先頭に theme: leaf と書くと使えます。 */
+@import "default";
+
+section:not(.invert) {
+  background: #f1f8f1;
+  color: #1b4332;
+}
+
+h1,
+h2 {
+  color: #2d6a4f;
+  border-bottom: 4px solid #74c69d;
+}

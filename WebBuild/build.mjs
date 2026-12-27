@@ -5,7 +5,7 @@ import { copyFile, readFile, writeFile } from "node:fs/promises";
 const out = new URL("../Shared/Web/", import.meta.url);
 const modules = new URL("./node_modules/", import.meta.url);
 
-for (const name of ["highlighter", "plantuml"]) {
+for (const name of ["highlighter", "marp", "plantuml"]) {
   await build({
     entryPoints: [`${name}.mjs`],
     outfile: new URL(`${name}.min.js`, out).pathname,
@@ -14,7 +14,7 @@ for (const name of ["highlighter", "plantuml"]) {
     format: "iife",
     target: "safari17",
     // Graphviz の部品が Node.js で動くときだけ使うもの。
-    external: ["url"],
+    external: name === "plantuml" ? ["url"] : [],
   });
 }
 
@@ -33,6 +33,7 @@ for (const [from, to] of [
   ["@plantuml/core/emoji.js", "emoji.js"],
   ["@plantuml/core/openiconic.js", "openiconic.js"],
   ["@plantuml/core/themes.js", "themes.js"],
+  ["@marp-team/marp-core/LICENSE", "marp-core.LICENSE.txt"],
   ["@plantuml/core/LICENSE", "plantuml.LICENSE.txt"],
   ["dompurify/LICENSE", "dompurify.LICENSE.txt"],
   ["github-markdown-css/github-markdown.css", "github-markdown.css"],

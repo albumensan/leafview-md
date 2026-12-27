@@ -24,6 +24,7 @@ final class PreviewController: NSViewController, QLPreviewingController {
             markdown: markdown,
             css: SharedTheme.css,
             plantUMLTheme: SharedTheme.plantUMLTheme,
+            marpThemes: SharedTheme.marpThemes,
             // 選んでスペースキーを押しただけで、外部のサーバーに通信しないようにする。
             allowsWebImages: false
         ))

@@ -2,8 +2,16 @@
 const md = window.markdownit({ html: true, linkify: true });
 
 // Swift 側（MarkdownWebView）から呼ばれる。
-function renderMarkdown(source, replacingAll) {
+async function renderMarkdown(source, replacingAll) {
+  const id = ++renderID;
   const content = document.getElementById("content");
+  if (isMarp(source)) {
+    await loadScript("marp.min.js");
+    // 読み込んでいる間に新しい内容が届いたら、古い内容は表示しない。
+    if (id === renderID) showSlides(content, source);
+    return;
+  }
+  if (slides) hideSlides(content);
   const fragment = sanitize(md.render(source));
   useLocalImages(fragment);
   prepareDiagrams(fragment);
@@ -12,6 +20,8 @@ function renderMarkdown(source, replacingAll) {
   highlightCodeBlocks(content);
   renderDiagrams();
 }
+
+let renderID = 0;
 
 // 表示中の各ブロックの、色付けする前の HTML。content.childNodes と同じ順に並ぶ。
 let shownBlocks = [];
@@ -94,15 +104,21 @@ function setZoom(level) {
   const block = topVisibleBlock();
   const before = block && blockRect(block);
   zoom = level;
-  const content = document.getElementById("content");
-  content.style.zoom = level;
-  // 横に広い図は本文の幅に縮めて表示するので、拡大したときは縮める幅も広げる。
-  content.style.setProperty("--diagram-width", `${Math.max(level, 1) * 100}%`);
+  applyZoom();
   if (!block) return;
   const after = blockRect(block);
   // ブロックの途中が上端にあるときは、その割合を保つ。
   const target = before.top < 0 ? (before.top / before.height) * after.height : before.top;
   window.scrollBy({ top: after.top - target, behavior: "instant" });
+}
+
+function applyZoom() {
+  const { style } = document.getElementById("content");
+  // スライドは文字を折り返さず、幅を変えて全体を拡大・縮小する。
+  style.zoom = slides ? "" : zoom;
+  style.setProperty("--slide-zoom", zoom);
+  // 横に広い図は本文の幅に縮めて表示するので、拡大したときは縮める幅も広げる。
+  style.setProperty("--diagram-width", `${Math.max(zoom, 1) * 100}%`);
 }
 
 // 折りたたみの数が同じなら、開閉の状態を引き継ぐ。
@@ -147,6 +163,15 @@ function useLocalImages(fragment) {
   }
 }
 
+// CSS の url(…) にある相対パスを、useLocalImages と同じように置き換える。
+function useLocalImagesInCSS(css) {
+  return css.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))\s*\)/g, (match, double, single, bare) => {
+    const src = double ?? single ?? bare;
+    const url = localImageURL(src);
+    return url === src || src.startsWith("#") ? match : `url("${url}")`;
+  });
+}
+
 function localImageURL(src) {
   if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(src)) return src;
   let path = src.replace(/[?#].*$/, "");
@@ -174,6 +199,69 @@ function updateAppearanceClass() {
 darkAppearance.addEventListener("change", updateAppearanceClass);
 darkAppearance.addEventListener("change", () => renderDiagrams());
 document.addEventListener("DOMContentLoaded", updateAppearanceClass);
+
+// 先頭の設定に marp: true がある文書を、Marp のスライドとして表示する。
+function isMarp(source) {
+  const frontMatter = source.match(/^---[ \t]*\r?\n([\s\S]*?)\n---[ \t\r]*(\n|$)/)?.[1];
+  return frontMatter !== undefined && /^marp:[ \t]*true[ \t]*$/m.test(frontMatter);
+}
+
+// 表示中のスライド。元の文字列（source）と、補正を止める関数（stop）。スライドでなければ undefined。
+let slides;
+let marpThemes = [];
+
+// Swift 側から呼ばれる。@theme の宣言がある、自作 CSS の一覧を渡す。
+function setMarpThemes(themes) {
+  marpThemes = themes;
+  if (slides) showSlides(document.getElementById("content"), slides.source);
+}
+
+// 本文用の CSS と混ざらないように、スライドは Shadow DOM の中に表示する。
+// スクリプトなどの危険な HTML は、marp-core が取り除く。
+function showSlides(content, source) {
+  if (!slides) {
+    shownBlocks = [];
+    const host = document.createElement("div");
+    host.className = "leaf-slides";
+    host.attachShadow({ mode: "open" });
+    content.replaceChildren(host);
+  }
+  const root = content.firstElementChild.shadowRoot;
+  const { html, css } = window.renderMarp(source, marpThemes);
+
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const fragment = document.importNode(template.content, true);
+  useLocalImages(fragment);
+  for (const element of fragment.querySelectorAll('[style*="url("]')) {
+    element.setAttribute("style", useLocalImagesInCSS(element.getAttribute("style")));
+  }
+  const style = document.createElement("style");
+  style.textContent = useLocalImagesInCSS(css);
+  const layout = document.createElement("style");
+  layout.textContent = slideLayout;
+
+  const top = window.scrollY;
+  root.replaceChildren(style, layout, fragment);
+  slides = { source, stop: window.setUpSlides(root) };
+  applyZoom();
+  window.scrollTo({ top, behavior: "instant" });
+}
+
+const slideLayout = `
+  .marpit > svg {
+    display: block;
+    margin-bottom: 24px;
+    box-shadow: 0 0 0 1px rgb(128 128 128 / 30%), 0 2px 8px rgb(0 0 0 / 15%);
+  }
+`;
+
+function hideSlides(content) {
+  slides.stop();
+  slides = undefined;
+  content.replaceChildren();
+  applyZoom();
+}
 
 async function highlightCodeBlocks(content) {
   const blocks = content.querySelectorAll('pre > code[class^="language-"]');
