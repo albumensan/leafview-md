@@ -29,6 +29,8 @@ struct MarkdownWebView: NSViewRepresentable {
         configuration.setURLSchemeHandler(context.coordinator.imageLoader, forURLScheme: LocalImageLoader.scheme)
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
+        // ピンチイン・アウトで拡大・縮小できるようにする。
+        webView.allowsMagnification = true
         // 読み込み中の白い画面がダークで光って見えるのを防ぐため、描画が済むまで隠す。
         webView.alphaValue = 0
         let page = Self.page
@@ -52,7 +54,8 @@ struct MarkdownWebView: NSViewRepresentable {
 
         func show(_ markdown: String, css: String, revision: Int, in webView: WKWebView) {
             let cssChanged = css != self.css
-            let contentChanged = markdown != self.markdown || revision != self.revision
+            let markdownChanged = markdown != self.markdown
+            let revisionChanged = revision != self.revision
             self.css = css
             self.markdown = markdown
             self.revision = revision
@@ -61,15 +64,15 @@ struct MarkdownWebView: NSViewRepresentable {
             if cssChanged {
                 applyStyle(in: webView)
             }
-            if contentChanged {
-                render(in: webView)
+            if markdownChanged || revisionChanged {
+                render(in: webView, replacingAll: revisionChanged)
             }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             isPageReady = true
             applyStyle(in: webView)
-            render(in: webView)
+            render(in: webView, replacingAll: true)
         }
 
         /// 表示するのは同梱の viewer.html だけ。Web リンクは既定のブラウザに渡し、ほかの移動は止める。
@@ -98,10 +101,11 @@ struct MarkdownWebView: NSViewRepresentable {
             webView.callAsyncJavaScript("setUserStyle(css)", arguments: ["css": css], in: nil, in: .page)
         }
 
-        private func render(in webView: WKWebView) {
+        /// replacingAll が false なら、変わった部分だけを差し替える。
+        private func render(in webView: WKWebView, replacingAll: Bool) {
             webView.callAsyncJavaScript(
-                "renderMarkdown(source)",
-                arguments: ["source": markdown],
+                "renderMarkdown(source, replacingAll)",
+                arguments: ["source": markdown, "replacingAll": replacingAll],
                 in: nil,
                 in: .page
             ) { result in

@@ -2,12 +2,59 @@
 const md = window.markdownit({ html: true, linkify: true });
 
 // Swift 側（MarkdownWebView）から呼ばれる。
-function renderMarkdown(source) {
+function renderMarkdown(source, replacingAll) {
   const content = document.getElementById("content");
   const fragment = sanitize(md.render(source));
   useLocalImages(fragment);
-  content.replaceChildren(fragment);
+  if (replacingAll) shownBlocks = [];
+  updateBlocks(content, fragment);
   highlightCodeBlocks(content);
+}
+
+// 表示中の各ブロックの、色付けする前の HTML。content.childNodes と同じ順に並ぶ。
+let shownBlocks = [];
+
+// 先頭と末尾から見て同じブロックは残し、間だけを差し替える。
+// 残したブロックでは、画像、コードの色、折りたたみの状態がそのまま保たれる。
+function updateBlocks(content, fragment) {
+  const oldNodes = [...content.childNodes];
+  const newNodes = [...fragment.childNodes];
+  const newBlocks = newNodes.map((node) => node.outerHTML ?? node.textContent);
+  const shorter = Math.min(shownBlocks.length, newBlocks.length);
+
+  let head = 0;
+  while (head < shorter && shownBlocks[head] === newBlocks[head]) head++;
+  let tail = 0;
+  while (tail < shorter - head && shownBlocks.at(-1 - tail) === newBlocks.at(-1 - tail)) tail++;
+  shownBlocks = newBlocks;
+
+  const removed = oldNodes.slice(head, oldNodes.length - tail);
+  const added = newNodes.slice(head, newNodes.length - tail);
+  const kept = oldNodes.slice(oldNodes.length - tail);
+  keepDetailsOpen(removed, added);
+
+  // 画面の上端にあるブロックより上が変わったときは、その分だけスクロールして位置を保つ。
+  const isVisible = (node) => node instanceof Element && node.getBoundingClientRect().bottom > 0;
+  const top = window.scrollY > 0 ? oldNodes.find(isVisible) : undefined;
+  const anchor = kept.includes(top) ? top : undefined;
+  const before = anchor?.getBoundingClientRect().top;
+
+  for (const node of removed) node.remove();
+  const next = kept[0] ?? null;
+  for (const node of added) content.insertBefore(node, next);
+
+  if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
+}
+
+// 折りたたみの数が同じなら、開閉の状態を引き継ぐ。
+function keepDetailsOpen(removed, added) {
+  const find = (nodes) =>
+    nodes.flatMap((node) =>
+      node instanceof Element ? [...(node.matches("details") ? [node] : []), ...node.querySelectorAll("details")] : [],
+    );
+  const from = find(removed);
+  const to = find(added);
+  if (from.length === to.length) to.forEach((details, index) => (details.open = from[index].open));
 }
 
 // GitHub と同じように、スクリプト、フォーム、style の指定などを取り除く。

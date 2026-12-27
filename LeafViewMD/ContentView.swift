@@ -8,6 +8,8 @@ struct ContentView: View {
     @Environment(FolderAccess.self) private var folderAccess
     @AppStorage(ThemeStore.selectionKey) private var theme = ""
     @State private var deniedImage: URL?
+    /// 開いたあとに保存された、最新の内容。
+    @State private var savedMarkdown: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,7 +29,7 @@ struct ContentView: View {
                 Divider()
             }
             MarkdownWebView(
-                markdown: markdown,
+                markdown: savedMarkdown ?? markdown,
                 css: themes.css(named: theme),
                 folder: fileURL?.deletingLastPathComponent(),
                 revision: folderAccess.revision,
@@ -35,6 +37,10 @@ struct ContentView: View {
             )
         }
         .frame(minWidth: 480, minHeight: 360)
+        .task(id: fileURL) {
+            guard let fileURL else { return }
+            await FileWatcher.watch(fileURL) { savedMarkdown = $0 }
+        }
     }
 }
 
