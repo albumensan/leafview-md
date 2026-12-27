@@ -21,13 +21,19 @@
 
   .leaf-diagram {
     margin-bottom: 16px;
+    overflow: auto hidden;
   }
 
   .leaf-diagram > svg {
     display: block;
-    max-width: 100%;
+    max-width: var(--diagram-width, 100%);
     height: auto;
     margin: 0 auto;
+  }
+
+  /* Mermaid の図。元の大きさより広がらないように、図自体に max-width が付いている。 */
+  .leaf-diagram > svg[width="100%"] {
+    width: var(--diagram-width, 100%);
   }
 
   .leaf-diagram-error {

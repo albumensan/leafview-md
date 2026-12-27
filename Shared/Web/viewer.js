@@ -94,7 +94,10 @@ function setZoom(level) {
   const block = topVisibleBlock();
   const before = block && blockRect(block);
   zoom = level;
-  document.getElementById("content").style.zoom = level;
+  const content = document.getElementById("content");
+  content.style.zoom = level;
+  // 横に広い図は本文の幅に縮めて表示するので、拡大したときは縮める幅も広げる。
+  content.style.setProperty("--diagram-width", `${Math.max(level, 1) * 100}%`);
   if (!block) return;
   const after = blockRect(block);
   // ブロックの途中が上端にあるときは、その割合を保つ。
