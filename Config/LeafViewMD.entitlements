@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.temporary-exception.shared-preference.read-write</key>
 	<array>
-		<string>io.github.albumensan.LeafViewMD.shared</string>
+		<string>$(APP_BUNDLE_IDENTIFIER).shared</string>
 	</array>
 </dict>
 </plist>
