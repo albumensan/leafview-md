@@ -14,34 +14,40 @@ function renderMarkdown(source, replacingAll) {
 // 表示中の各ブロックの、色付けする前の HTML。content.childNodes と同じ順に並ぶ。
 let shownBlocks = [];
 
-// 先頭と末尾から見て同じブロックは残し、間だけを差し替える。
-// 残したブロックでは、画像、コードの色、折りたたみの状態がそのまま保たれる。
+// 同じ内容のブロックは表示中のものを使い続け、変わったブロックだけを差し替える。
+// 使い続けるブロックでは、画像、コードの色、折りたたみの状態がそのまま保たれる。
 function updateBlocks(content, fragment) {
   const oldNodes = [...content.childNodes];
   const newNodes = [...fragment.childNodes];
   const newBlocks = newNodes.map((node) => node.outerHTML ?? node.textContent);
-  const shorter = Math.min(shownBlocks.length, newBlocks.length);
 
-  let head = 0;
-  while (head < shorter && shownBlocks[head] === newBlocks[head]) head++;
-  let tail = 0;
-  while (tail < shorter - head && shownBlocks.at(-1 - tail) === newBlocks.at(-1 - tail)) tail++;
+  const reusable = new Map();
+  shownBlocks.forEach((html, index) => {
+    if (!reusable.has(html)) reusable.set(html, []);
+    reusable.get(html).push(oldNodes[index]);
+  });
+  // 同じ内容のブロックが複数あるときは、前から順に使う。
+  const nodes = newNodes.map((node, index) => reusable.get(newBlocks[index])?.shift() ?? node);
   shownBlocks = newBlocks;
 
-  const removed = oldNodes.slice(head, oldNodes.length - tail);
-  const added = newNodes.slice(head, newNodes.length - tail);
-  const kept = oldNodes.slice(oldNodes.length - tail);
-  keepDetailsOpen(removed, added);
+  const used = new Set(nodes);
+  const removed = oldNodes.filter((node) => !used.has(node));
+  keepDetailsOpen(removed, newNodes.filter((node) => used.has(node)));
 
-  // 画面の上端にあるブロックより上が変わったときは、その分だけスクロールして位置を保つ。
+  // 画面の上端にあるブロックを目印にし、更新後も同じ高さに見えるようにスクロールする。
+  // そのブロック自体が変わったときは、直前の残っているブロックを目印にする。
   const isVisible = (node) => node instanceof Element && node.getBoundingClientRect().bottom > 0;
-  const top = window.scrollY > 0 ? oldNodes.find(isVisible) : undefined;
-  const anchor = kept.includes(top) ? top : undefined;
+  const top = window.scrollY > 0 ? oldNodes.findIndex(isVisible) : -1;
+  const anchor = oldNodes.slice(0, top + 1).findLast((node) => node instanceof Element && used.has(node));
   const before = anchor?.getBoundingClientRect().top;
 
   for (const node of removed) node.remove();
-  const next = kept[0] ?? null;
-  for (const node of added) content.insertBefore(node, next);
+  // すでに正しい位置にあるブロックは動かさない。
+  let next = content.firstChild;
+  for (const node of nodes) {
+    if (node === next) next = next.nextSibling;
+    else content.insertBefore(node, next);
+  }
 
   if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: "instant" });
 }
