@@ -127,9 +127,9 @@
   ],
   "build-settings": {
     "ALWAYS_SEARCH_USER_PATHS": "NO",
-    "APP_BUNDLE_IDENTIFIER": "io.github.albumensan.LeafViewMD",
+    "APP_BUNDLE_IDENTIFIER[config=Release]": "io.github.albumensan.LeafViewMD",
     "APP_BUNDLE_IDENTIFIER[config=Debug]": "io.github.albumensan.LeafViewMD.Dev",
-    "APP_NAME": "LeafViewMD",
+    "APP_NAME[config=Release]": "LeafViewMD",
     "APP_NAME[config=Debug]": "LeafViewMD Dev",
     "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES",
     "CLANG_ANALYZER_NONNULL": "YES",
