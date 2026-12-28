@@ -32,6 +32,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         let saved = UserDefaults.standard.string(forKey: Appearance.storageKey)
         saved.flatMap(Appearance.init)?.apply()
+        PlantUMLThemeMenu.resetMissingSelection()
         Zoom.handleZoomInKey()
     }
 }
